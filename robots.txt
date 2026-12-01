@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://smartbyteit786.github.io/HZvisuals/sitemap.xml
