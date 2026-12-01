@@ -9,6 +9,16 @@
   const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+  /* ---------- Config ----------------------------------------------------- */
+  // Where booking requests are sent. Leave empty to fall back to a pre-filled
+  // mailto link (works with no backend at all).
+  //
+  //   Formspree : 'https://formspree.io/f/YOUR_ID'
+  //   Self-host : 'https://your-api.example.com/booking'
+  //   Netlify   : leave empty, add data-netlify="true" to the <form>
+  const FORM_ENDPOINT = '';
+  const CONTACT_EMAIL = 'hello@hzvisuals.com';
+
   /* ---------- Header state + scroll progress ---------- */
   const header = $('[data-header]');
   const progress = $('[data-progress]');
@@ -156,6 +166,21 @@
   if (form) {
     const status = $('.form__status', form);
     const fields = $$('[data-validate]', form);
+    const submitBtn = $('[data-submit]', form);
+    const submitLabel = submitBtn ? submitBtn.textContent : '';
+
+    const showSuccess = (data) => {
+      const nameEl = $('[data-success-name]', form);
+      if (nameEl && data.name) nameEl.textContent = data.name.split(' ')[0];
+      form.classList.add('is-sent');
+      if (status) status.textContent = '';
+    };
+
+    const setBusy = (busy) => {
+      if (!submitBtn) return;
+      submitBtn.disabled = busy;
+      submitBtn.textContent = busy ? 'Sending…' : submitLabel;
+    };
 
     fields.forEach((field) => {
       field.addEventListener('input', () => {
@@ -183,15 +208,45 @@
         return;
       }
 
-      // Replace with a real endpoint (Formspree, Netlify Forms, or your API).
       const data = Object.fromEntries(new FormData(form).entries());
-      console.info('Booking request', data);
 
-      const nameEl = $('[data-success-name]', form);
-      if (nameEl && data.name) nameEl.textContent = data.name.split(' ')[0];
+      /* --- No endpoint configured: open the mail client pre-filled. --- */
+      if (!FORM_ENDPOINT) {
+        const subject = encodeURIComponent(
+          `Booking request — ${data.type || 'session'}${data.date ? ` (${data.date})` : ''}`
+        );
+        const body = encodeURIComponent(
+          [
+            `Name:    ${data.name || '—'}`,
+            `Email:   ${data.email || '—'}`,
+            `Session: ${data.type || '—'}`,
+            `Date:    ${data.date || '—'}`,
+            '',
+            data.notes || ''
+          ].join('\n')
+        );
+        window.location.href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
+        showSuccess(data);
+        return;
+      }
 
-      form.classList.add('is-sent');
-      if (status) status.textContent = '';
+      /* --- Endpoint configured: POST the form. --- */
+      setBusy(true);
+      fetch(FORM_ENDPOINT, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { Accept: 'application/json' }
+      })
+        .then((res) => {
+          if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+          showSuccess(data);
+        })
+        .catch(() => {
+          if (status) {
+            status.textContent = `Something went wrong. Email ${CONTACT_EMAIL} instead.`;
+          }
+        })
+        .finally(() => setBusy(false));
     });
   }
 
