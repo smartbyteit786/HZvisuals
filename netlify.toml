@@ -1,0 +1,21 @@
+[build]
+  # Static site — no build step, nothing to compile.
+  publish = "."
+  command = "echo 'Static site, no build required'"
+
+[build.environment]
+  NODE_VERSION = "18"
+
+# Long cache for hashed-style assets, short for the HTML so edits show fast.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

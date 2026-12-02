@@ -3,37 +3,38 @@
 Portfolio site for Humza — Tampa basketball, macaw portraits and city photography.
 Bookings go through Instagram DM.
 
-Vanilla HTML/CSS/JS. No framework, no build step, no dependencies. Four files.
+Vanilla HTML/CSS/JS. No framework, no build step, no dependencies.
 
 ---
 
-## Two things left to do
+## Deploy (private repo)
 
-### 1. Add the photos
+GitHub Pages needs a public repo on the free tier. This repo is private, so use
+Netlify — it deploys private repos for free and takes about two minutes.
 
-Drop your files into `assets/img/`:
+1. Go to **netlify.com** and sign up with GitHub
+2. **Add new site → Import an existing project → GitHub**
+3. Authorise Netlify, then pick **HZvisuals**
+4. Leave build command and publish directory blank — the `netlify.toml` in this
+   repo already sets both. Click **Deploy**
+5. Live at `something.netlify.app`. Rename it under **Domain settings**
 
-```
-assets/img/portrait.jpg          the circular portrait in About
-assets/img/work/01.jpg … 23.jpg  the gallery
-```
+Every push to `main` redeploys automatically after that.
 
-GitHub → **Add file → Upload files** → drag the `img` folder in → commit.
+A `netlify.toml` is already committed with security headers and a long cache
+on `/assets/*`, so there's nothing to configure.
 
-Until a photo exists the site shows a soft cream block with a faint HZ monogram in
-the same frame, so nothing looks broken while you upload.
+### Custom domain
 
-**Strip GPS first.** Camera originals carry the coordinates where you stood:
+**Domain settings → Add custom domain**, then add the CNAME or A record Netlify
+gives you at your registrar. Once it's live, update `canonical` and `og:url` in
+`index.html` and `Sitemap:` in `robots.txt`.
 
-```bash
-exiftool -gps:all= -overwrite_original assets/img/work/*.jpg
-```
+### If you'd rather use GitHub Pages
 
-### 2. Deploy
-
-1. **Settings → General → Danger Zone → Change visibility → Public**
-2. **Settings → Pages → Source → GitHub Actions**
-3. Create `.github/workflows/pages.yml`:
+Make the repo public first (**Settings → General → Danger Zone → Change visibility**),
+then set **Settings → Pages → Source → GitHub Actions** and add
+`.github/workflows/pages.yml`:
 
 ```yaml
 name: Deploy to GitHub Pages
@@ -69,15 +70,27 @@ jobs:
         uses: actions/deploy-pages@v4
 ```
 
-**Source must be "GitHub Actions", not "Deploy from a branch"** — the two modes
-are mutually exclusive and the workflow fails otherwise.
+---
 
-Every push to `main` redeploys automatically after that.
+## Add the photos
 
-### Custom domain
+Drop your files into `assets/img/`:
 
-**Settings → Pages → Custom domain**, add the CNAME your registrar gives you, then
-update `canonical`, `og:url` in `index.html` and `Sitemap:` in `robots.txt`.
+```
+assets/img/portrait.jpg          the circular portrait in About
+assets/img/work/01.jpg … 23.jpg  the gallery
+```
+
+GitHub → **Add file → Upload files** → drag the `img` folder in → commit.
+
+Until a photo exists the site shows a quiet cream block with a faint HZ monogram in
+the same frame, so nothing looks broken while you upload.
+
+**Strip GPS first.** Camera originals carry the coordinates where you stood:
+
+```bash
+exiftool -gps:all= -overwrite_original assets/img/work/*.jpg
+```
 
 ---
 
@@ -98,10 +111,10 @@ window directly.
 
 There is no email form and no phone number — bookings are Instagram DM only.
 
-The composer at the bottom of the page collects name, session type and date, then
-copies a ready-to-send message to the clipboard and opens the DM thread. Instagram
-doesn't accept pre-filled text, so the copy step is what makes it work: the visitor
-pastes and sends. If the clipboard is blocked it falls back to a visible textarea.
+The composer collects name, session type and date, then copies a ready-to-send
+message to the clipboard and opens the DM thread. Instagram doesn't accept
+pre-filled text, so the copy step is what makes it work: the visitor pastes and
+sends. If the clipboard is blocked it falls back to a visible textarea.
 
 Rates aren't published. The page says "Tell me the date and what you need and I'll
 quote you" — add a line like *Games from $150* under the bullet list if you'd
@@ -120,6 +133,7 @@ assets/
     favicon.svg
     portrait.jpg        (you upload)
     work/01–23.jpg      (you upload)
+netlify.toml            deploy config + security headers
 robots.txt
 sitemap.xml
 site.webmanifest
@@ -148,7 +162,6 @@ Images are watermarked with a **CSS layer**, not baked into the pixels:
 - `.wm__badge` — bottom bar with the wordmark and copyright
 
 Stays sharp at any resolution, and restyling all 23 images means editing one rule.
-To change the text, edit the SVG data-URI inside `.wm__tile`.
 
 ## Accessibility
 
@@ -158,11 +171,6 @@ To change the text, edit the SVG data-URI inside `.wm__tile`.
 - Every animation respects `prefers-reduced-motion`
 - Images carry descriptive `alt` text; decorative ones are `aria-hidden`
 - Colour contrast meets WCAG AA on both cream and dark surfaces
-
-## Browser support
-
-Evergreen browsers. Uses `dialog`, `inert`, `aspect-ratio`, `clamp()` and
-`IntersectionObserver` — all baseline since 2022.
 
 ---
 
