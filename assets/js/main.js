@@ -93,21 +93,39 @@
     }
   }
 
-  /* ---------- Portfolio filters ---------- */
+  /* ---------- Gallery filters ---------- */
   const chips = $$('[data-filter]');
-  const items = $$('[data-category]');
+  const galleryItems = $$('[data-category]');
+  const emptyMsg = $('[data-work-empty]');
+  const compactGrid = $('[data-work-grid]');
+
+  const applyFilter = (filter) => {
+    let visible = 0;
+
+    galleryItems.forEach((item) => {
+      const show = filter === 'all' || item.dataset.category === filter;
+      item.hidden = !show;
+      if (show) visible += 1;
+    });
+
+    // Hide the compact grid entirely when it has nothing to show.
+    if (compactGrid) {
+      const thumbs = $$('.thumb', compactGrid);
+      const anyVisible = thumbs.some((t) => !t.hidden);
+      compactGrid.hidden = !anyVisible;
+    }
+
+    if (emptyMsg) emptyMsg.classList.toggle('is-visible', visible === 0);
+  };
 
   chips.forEach((chip) => {
     chip.addEventListener('click', () => {
-      const filter = chip.dataset.filter;
       chips.forEach((c) => {
         const active = c === chip;
         c.classList.toggle('is-active', active);
         c.setAttribute('aria-pressed', String(active));
       });
-      items.forEach((item) => {
-        item.hidden = filter !== 'all' && item.dataset.category !== filter;
-      });
+      applyFilter(chip.dataset.filter);
     });
   });
 
@@ -253,7 +271,7 @@
   /* ---------- Image fallback ---------- */
   $$('img').forEach((img) => {
     img.addEventListener('error', () => {
-      const host = img.closest('[data-media], .card__media, .work__media');
+      const host = img.closest('[data-media], .card__media, .work__media, .thumb__media');
       if (host) host.classList.add('is-missing');
     });
   });
