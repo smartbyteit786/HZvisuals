@@ -23,7 +23,7 @@
   let ticking = false;
 
   const onScroll = () => {
-    if (header) header.classList.toggle('is-scrolled', window.scrollY > 20);
+    (header) && header.classList.toggle('is-scrolled', window.scrollY > 20);
     ticking = false;
   };
   const requestTick = () => {
@@ -68,7 +68,7 @@
     if (e.key === 'Escape' && menu && menu.classList.contains('is-open')) setMenu(false);
   });
 
-  // Rotating a phone to landscape can cross the desktop breakpoint while the
+  // Rotating a phone to landscape crosses the desktop breakpoint while the
   // menu is open, which would leave body scroll locked forever. Close it.
   const desktop = window.matchMedia('(min-width: 821px)');
   const onBreakpoint = () => {
@@ -226,6 +226,12 @@
 
       // Open before any async work so popup blockers don't stop it.
       const win = window.open(DM_URL, '_blank', 'noopener');
+      const blocked = !win;
+
+      // If the popup was blocked, the visitor still needs to know where to go.
+      // Every message below appends that instruction so it can't be overwritten.
+      const suffix = blocked ? ` Instagram didn’t open — visit instagram.com/${INSTAGRAM_HANDLE}` : '';
+      const say = (msg) => { if (hint) hint.textContent = msg + suffix; };
 
       const fallback = () => {
         dmForm.classList.add('is-fallback');
@@ -234,22 +240,18 @@
           out.focus();
           out.select();
         }
-        if (hint) hint.textContent = 'Copy this, paste it into the DM and send.';
+        say('Copy this, paste it into the DM and send.');
       };
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(message)
           .then(() => {
             dmForm.classList.add('is-copied');
-            if (hint) hint.textContent = 'Copied — paste it into the DM and send.';
+            say('Copied — paste it into the DM and send.');
           })
           .catch(fallback);
       } else {
         fallback();
-      }
-
-      if (!win && hint) {
-        hint.textContent = `Instagram didn’t open — visit instagram.com/${INSTAGRAM_HANDLE}`;
       }
     });
   }
