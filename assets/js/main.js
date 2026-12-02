@@ -9,27 +9,21 @@
   const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  /* ---------- Config ----------------------------------------------------- */
-  // Where booking requests are sent. Leave empty to fall back to a pre-filled
-  // mailto link (works with no backend at all).
-  //
-  //   Formspree : 'https://formspree.io/f/YOUR_ID'
-  //   Self-host : 'https://your-api.example.com/booking'
-  //   Netlify   : leave empty, add data-netlify="true" to the <form>
-  const FORM_ENDPOINT = '';
-  const CONTACT_EMAIL = 'hello@hzvisuals.com';
+  /* ---------- Instagram -------------------------------------------------- */
+  // Change this one value and every link on the site follows.
+  const INSTAGRAM_HANDLE = 'hz.visuals';
+  const INSTAGRAM_URL = `https://instagram.com/${INSTAGRAM_HANDLE}`;
+  const DM_URL = `https://ig.me/m/${INSTAGRAM_HANDLE}`;
 
-  /* ---------- Header state + scroll progress ---------- */
+  $$('[data-ig]').forEach((a) => { a.href = INSTAGRAM_URL; });
+  $$('[data-ig-dm]').forEach((a) => { a.href = DM_URL; });
+
+  /* ---------- Header state ----------------------------------------------- */
   const header = $('[data-header]');
-  const progress = $('[data-progress]');
   let ticking = false;
 
   const onScroll = () => {
     if (header) header.classList.toggle('is-scrolled', window.scrollY > 20);
-    if (progress) {
-      const max = docEl.scrollHeight - window.innerHeight;
-      progress.style.transform = `scaleX(${max > 0 ? Math.min(1, window.scrollY / max) : 0})`;
-    }
     ticking = false;
   };
   const requestTick = () => {
@@ -37,10 +31,9 @@
   };
 
   window.addEventListener('scroll', requestTick, { passive: true });
-  window.addEventListener('resize', requestTick);
   onScroll();
 
-  /* ---------- Mobile menu ---------- */
+  /* ---------- Mobile menu ------------------------------------------------ */
   const menu = $('#mobile-menu');
   const toggle = $('[data-menu-toggle]');
   const menuLabel = $('[data-menu-label]');
@@ -75,7 +68,7 @@
     if (e.key === 'Escape' && menu && menu.classList.contains('is-open')) setMenu(false);
   });
 
-  /* ---------- Scroll reveal ---------- */
+  /* ---------- Scroll reveal ---------------------------------------------- */
   const revealEls = $$('[data-reveal]');
   if (revealEls.length) {
     if (reduceMotion.matches || !('IntersectionObserver' in window)) {
@@ -93,7 +86,7 @@
     }
   }
 
-  /* ---------- Gallery filters ---------- */
+  /* ---------- Gallery filters -------------------------------------------- */
   const chips = $$('[data-filter]');
   const galleryItems = $$('[data-category]');
   const leadItems = $$('.work > .work__item');
@@ -112,8 +105,6 @@
     if (compactGrid) {
       const thumbs = $$('.thumb', compactGrid);
       const anyThumb = thumbs.some((t) => !t.hidden);
-
-      // No lead frames above? Drop the divider so it isn't left floating.
       const anyLead = leadItems.some((item) => !item.hidden);
       compactGrid.classList.toggle('work__grid--first', !anyLead);
       compactGrid.hidden = !anyThumb;
@@ -133,7 +124,7 @@
     });
   });
 
-  /* ---------- Lightbox ---------- */
+  /* ---------- Lightbox --------------------------------------------------- */
   const dialog = $('#lightbox');
   if (dialog && typeof dialog.showModal === 'function') {
     const img = $('img', dialog);
@@ -171,7 +162,6 @@
     if (prev) prev.addEventListener('click', () => render(index - 1));
     if (next) next.addEventListener('click', () => render(index + 1));
 
-    // Click on the dark backdrop closes the viewer.
     dialog.addEventListener('click', (e) => {
       if (e.target === dialog) dialog.close();
     });
@@ -183,104 +173,86 @@
     });
   }
 
-  /* ---------- Booking form ---------- */
-  const form = $('#booking-form');
-  if (form) {
-    const status = $('.form__status', form);
-    const fields = $$('[data-validate]', form);
-    const submitBtn = $('[data-submit]', form);
-    const submitLabel = submitBtn ? submitBtn.textContent : '';
+  /* ---------- Instagram booking ------------------------------------------ */
+  // Builds a message from the short form, copies it to the clipboard and opens
+  // the DM thread. Instagram doesn't accept pre-filled text, so the copy step is
+  // what makes this usable — the visitor pastes and sends.
+  const dmForm = $('#dm-form');
+  if (dmForm) {
+    const hint = $('.dm__hint', dmForm);
+    const out = $('.dm__out', dmForm);
+    const fields = $$('[data-validate]', dmForm);
 
-    const showSuccess = (data) => {
-      const nameEl = $('[data-success-name]', form);
-      if (nameEl && data.name) nameEl.textContent = data.name.split(' ')[0];
-      form.classList.add('is-sent');
-      if (status) status.textContent = '';
-    };
-
-    const setBusy = (busy) => {
-      if (!submitBtn) return;
-      submitBtn.disabled = busy;
-      submitBtn.textContent = busy ? 'Sending…' : submitLabel;
-    };
+    const buildMessage = (data) => [
+      'Hi Humza — I’d like to book a shoot.',
+      '',
+      `Name: ${data.name}`,
+      `Session: ${data.type}`,
+      data.date ? `Date: ${data.date}` : null,
+      data.notes ? `\n${data.notes}` : null
+    ].filter(Boolean).join('\n');
 
     fields.forEach((field) => {
-      field.addEventListener('input', () => {
-        field.closest('.field').classList.remove('is-invalid');
-      });
-      field.addEventListener('blur', () => {
-        field.closest('.field').classList.toggle('is-invalid', !field.checkValidity());
-      });
+      field.addEventListener('input', () => dmForm.classList.remove('is-invalid'));
+      field.addEventListener('change', () => dmForm.classList.remove('is-invalid'));
     });
 
-    form.addEventListener('submit', (e) => {
+    dmForm.addEventListener('submit', (e) => {
       e.preventDefault();
 
       let valid = true;
       fields.forEach((field) => {
-        const ok = field.checkValidity();
-        field.closest('.field').classList.toggle('is-invalid', !ok);
-        if (!ok) valid = false;
+        if (!field.checkValidity()) valid = false;
       });
 
       if (!valid) {
-        if (status) status.textContent = 'Please check the highlighted fields.';
-        const firstInvalid = $('.field.is-invalid .field__input', form);
-        if (firstInvalid) firstInvalid.focus();
+        dmForm.classList.add('is-invalid');
+        if (hint) hint.textContent = 'Add your name and what you need first.';
         return;
       }
 
-      const data = Object.fromEntries(new FormData(form).entries());
+      const data = Object.fromEntries(new FormData(dmForm).entries());
+      const message = buildMessage(data);
 
-      /* --- No endpoint configured: open the mail client pre-filled. --- */
-      if (!FORM_ENDPOINT) {
-        const subject = encodeURIComponent(
-          `Booking request — ${data.type || 'session'}${data.date ? ` (${data.date})` : ''}`
-        );
-        const body = encodeURIComponent(
-          [
-            `Name:    ${data.name || '—'}`,
-            `Email:   ${data.email || '—'}`,
-            `Session: ${data.type || '—'}`,
-            `Date:    ${data.date || '—'}`,
-            '',
-            data.notes || ''
-          ].join('\n')
-        );
-        window.location.href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
-        showSuccess(data);
-        return;
+      // Open before any async work so popup blockers don't stop it.
+      const win = window.open(DM_URL, '_blank', 'noopener');
+
+      const fallback = () => {
+        dmForm.classList.add('is-fallback');
+        if (out) {
+          out.value = message;
+          out.focus();
+          out.select();
+        }
+        if (hint) hint.textContent = 'Copy this, paste it into the DM and send.';
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(message)
+          .then(() => {
+            dmForm.classList.add('is-copied');
+            if (hint) hint.textContent = 'Copied — paste it into the DM and send.';
+          })
+          .catch(fallback);
+      } else {
+        fallback();
       }
 
-      /* --- Endpoint configured: POST the form. --- */
-      setBusy(true);
-      fetch(FORM_ENDPOINT, {
-        method: 'POST',
-        body: new FormData(form),
-        headers: { Accept: 'application/json' }
-      })
-        .then((res) => {
-          if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-          showSuccess(data);
-        })
-        .catch(() => {
-          if (status) {
-            status.textContent = `Something went wrong. Email ${CONTACT_EMAIL} instead.`;
-          }
-        })
-        .finally(() => setBusy(false));
+      if (!win && hint) {
+        hint.textContent = `Instagram didn’t open — visit instagram.com/${INSTAGRAM_HANDLE}`;
+      }
     });
   }
 
-  /* ---------- Image fallback ---------- */
+  /* ---------- Image fallback --------------------------------------------- */
   $$('img').forEach((img) => {
     img.addEventListener('error', () => {
-      const host = img.closest('[data-media], .card__media, .work__media, .thumb__media');
+      const host = img.closest('[data-media], .work__media, .thumb__media');
       if (host) host.classList.add('is-missing');
     });
   });
 
-  /* ---------- Current year ---------- */
+  /* ---------- Current year ------------------------------------------------ */
   const year = new Date().getFullYear();
   $$('[data-year]').forEach((el) => { el.textContent = year; });
 })();
