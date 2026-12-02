@@ -68,6 +68,15 @@
     if (e.key === 'Escape' && menu && menu.classList.contains('is-open')) setMenu(false);
   });
 
+  // Rotating a phone to landscape can cross the desktop breakpoint while the
+  // menu is open, which would leave body scroll locked forever. Close it.
+  const desktop = window.matchMedia('(min-width: 821px)');
+  const onBreakpoint = () => {
+    if (desktop.matches && menu && menu.classList.contains('is-open')) setMenu(false);
+  };
+  if (desktop.addEventListener) desktop.addEventListener('change', onBreakpoint);
+  else if (desktop.addListener) desktop.addListener(onBreakpoint);
+
   /* ---------- Scroll reveal ---------------------------------------------- */
   const revealEls = $$('[data-reveal]');
   if (revealEls.length) {
@@ -129,8 +138,8 @@
       const trigger = triggers[index];
       const innerImg = trigger.querySelector('img');
 
-      // Prefer whatever actually loaded on the page — local file or remote
-      // fallback — so the lightbox never shows a broken src.
+      // Follow whatever actually loaded on the page — local file or remote
+      // fallback — so the lightbox never shows a src the grid couldn't load.
       const source = (innerImg && (innerImg.currentSrc || innerImg.src)) || trigger.dataset.full || '';
 
       if (img) {
@@ -143,6 +152,9 @@
 
     triggers.forEach((trigger, i) => {
       trigger.addEventListener('click', () => {
+        // If the thumbnail is showing the placeholder, there is no image to
+        // enlarge — opening an empty lightbox would look broken.
+        if (trigger.classList.contains('is-missing')) return;
         render(i);
         if (!dialog.open) dialog.showModal();
       });
@@ -156,9 +168,14 @@
     if (prev) prev.addEventListener('click', () => render(index - 1));
     if (next) next.addEventListener('click', () => render(index + 1));
 
-    dialog.addEventListener('click', (e) => {
-      if (e.target === dialog) dialog.close();
-    });
+    // .lightbox__inner fills the whole dialog, so a click on empty space lands
+    // on it rather than on <dialog> itself. Check the inner wrapper instead.
+    const inner = $('.lightbox__inner', dialog);
+    const onBackdrop = (e) => {
+      if (e.target === inner || e.target === dialog) dialog.close();
+    };
+    dialog.addEventListener('click', onBackdrop);
+    if (inner) inner.addEventListener('click', onBackdrop);
 
     document.addEventListener('keydown', (e) => {
       if (!dialog.open) return;
@@ -199,6 +216,8 @@
       if (!valid) {
         dmForm.classList.add('is-invalid');
         if (hint) hint.textContent = 'Add your name and what you need first.';
+        const firstBad = fields.find((f) => !f.checkValidity());
+        if (firstBad) firstBad.focus();
         return;
       }
 
@@ -237,8 +256,8 @@
 
   /* ---------- Image fallback chain --------------------------------------- */
   /* Local file first. If it 404s, try data-remote once. If that fails too,
-     fall back to the quiet placeholder. Means uploading the real files later
-     needs no code change — the local path simply starts working.           */
+     fall back to the quiet placeholder. Uploading the real JPEGs later needs
+     no code change — the local path simply starts resolving.              */
   $$('img').forEach((img) => {
     img.addEventListener('error', () => {
       const remote = img.dataset.remote;
