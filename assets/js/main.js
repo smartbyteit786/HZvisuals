@@ -89,8 +89,6 @@
   /* ---------- Gallery filters -------------------------------------------- */
   const chips = $$('[data-filter]');
   const galleryItems = $$('[data-category]');
-  const leadItems = $$('.work > .work__item');
-  const compactGrid = $('[data-work-grid]');
   const emptyMsg = $('[data-work-empty]');
 
   const applyFilter = (filter) => {
@@ -101,14 +99,6 @@
       item.hidden = !show;
       if (show) visible += 1;
     });
-
-    if (compactGrid) {
-      const thumbs = $$('.thumb', compactGrid);
-      const anyThumb = thumbs.some((t) => !t.hidden);
-      const anyLead = leadItems.some((item) => !item.hidden);
-      compactGrid.classList.toggle('work__grid--first', !anyLead);
-      compactGrid.hidden = !anyThumb;
-    }
 
     if (emptyMsg) emptyMsg.classList.toggle('is-visible', visible === 0);
   };
@@ -139,8 +129,12 @@
       const trigger = triggers[index];
       const innerImg = trigger.querySelector('img');
 
+      // Prefer whatever actually loaded on the page — local file or remote
+      // fallback — so the lightbox never shows a broken src.
+      const source = (innerImg && (innerImg.currentSrc || innerImg.src)) || trigger.dataset.full || '';
+
       if (img) {
-        img.src = trigger.dataset.full || (innerImg ? innerImg.currentSrc || innerImg.src : '');
+        img.src = source;
         img.alt = trigger.dataset.alt || trigger.dataset.title || '';
       }
       if (caption) caption.textContent = trigger.dataset.title || '';
@@ -174,9 +168,6 @@
   }
 
   /* ---------- Instagram booking ------------------------------------------ */
-  // Builds a message from the short form, copies it to the clipboard and opens
-  // the DM thread. Instagram doesn't accept pre-filled text, so the copy step is
-  // what makes this usable — the visitor pastes and sends.
   const dmForm = $('#dm-form');
   if (dmForm) {
     const hint = $('.dm__hint', dmForm);
@@ -244,9 +235,20 @@
     });
   }
 
-  /* ---------- Image fallback --------------------------------------------- */
+  /* ---------- Image fallback chain --------------------------------------- */
+  /* Local file first. If it 404s, try data-remote once. If that fails too,
+     fall back to the quiet placeholder. Means uploading the real files later
+     needs no code change — the local path simply starts working.           */
   $$('img').forEach((img) => {
     img.addEventListener('error', () => {
+      const remote = img.dataset.remote;
+
+      if (remote && !img.dataset.triedRemote) {
+        img.dataset.triedRemote = '1';
+        img.src = remote;
+        return;
+      }
+
       const host = img.closest('[data-media], .work__media, .thumb__media');
       if (host) host.classList.add('is-missing');
     });
