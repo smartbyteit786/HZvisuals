@@ -378,11 +378,17 @@ ul{padding:0;list-style:none}
   .wm__badge{padding:1.7rem .8rem .75rem;font-size:.6rem}
 }
 
-/* 16. Fallback + reveal ---------------------------------------------------- */
+/* 16. Placeholder + reveal ------------------------------------------------- */
+/* Until the real photo is uploaded, show a quiet cream block with a faint
+   monogram instead of a broken-image icon. Reads as intentional, not broken. */
 .is-missing img{display:none}
-.is-missing{background:
-  linear-gradient(160deg,rgba(11,11,9,.15),rgba(11,11,9,.55)),
-  repeating-linear-gradient(135deg,#cfc8b6 0 12px,#c3bcab 12px 24px)}
+.is-missing{background:linear-gradient(155deg,#ded8c8 0%,#cdc6b4 55%,#bdb5a1 100%)}
+.is-missing::after{
+  content:"HZ";
+  position:absolute;inset:0;z-index:1;display:grid;place-items:center;
+  font-family:var(--sans);font-weight:700;letter-spacing:-.04em;
+  font-size:clamp(1.75rem,5vw,3rem);color:rgba(11,11,9,.16);
+}
 
 .js [data-reveal]{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
 .js [data-reveal].is-in{opacity:1;transform:none}

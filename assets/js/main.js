@@ -11,7 +11,7 @@
 
   /* ---------- Instagram -------------------------------------------------- */
   // Change this one value and every link on the site follows.
-  const INSTAGRAM_HANDLE = 'hz.visuals';
+  const INSTAGRAM_HANDLE = 'hz_visuals1';
   const INSTAGRAM_URL = `https://instagram.com/${INSTAGRAM_HANDLE}`;
   const DM_URL = `https://ig.me/m/${INSTAGRAM_HANDLE}`;
 
