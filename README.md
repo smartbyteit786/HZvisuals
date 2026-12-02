@@ -2,90 +2,178 @@
 
 Portfolio site for Humza — Tampa sports & portrait photography.
 
-A ground-up redesign of the previous one-page site: editorial layout, warm cream / near-black / gold
-palette, fluid type, scroll choreography, and a proper mobile experience. No framework, no build step.
+Built as a gift. Vanilla HTML/CSS/JS, no framework, no build step, no dependencies.
+Everything lives in four files and can be edited in any text editor.
 
-## Stack
+---
 
-- **HTML** — semantic landmarks, skip link, ARIA on the menu and lightbox
-- **CSS** — a single stylesheet built on design tokens, fluid `clamp()` type, CSS grid
-- **JS** — vanilla, ~180 lines, no dependencies
-- **Fonts** — Inter Tight, Instrument Serif, JetBrains Mono (Google Fonts)
+## Make it yours
 
-## Run it
+Five things still need your real details. All of them are in `index.html`.
 
-No build step. Either open `index.html` directly, or serve it locally:
+### 1. Add the photos
+
+Drop your files into `assets/img/`:
+
+```
+assets/img/work/01.jpg … 23.jpg    (gallery, paths already wired)
+assets/img/portrait.jpg           (the circular portrait in About)
+```
+
+GitHub → **Add file → Upload files** → drag the `img` folder in → commit.
+Until a photo exists the site shows a neutral placeholder in the same frame, so nothing breaks while you upload.
+
+**Strip GPS first.** Camera originals carry the coordinates where you stood:
 
 ```bash
-npx serve .
-# or
-python3 -m http.server 8080
+exiftool -gps:all= -overwrite_original assets/img/work/*.jpg
 ```
+
+### 2. Set your prices
+
+Search `index.html` for `$150`, `$250` and `$450`. They are placeholders.
+The same three numbers appear in the booking form's dropdown — change both.
+
+### 3. Point at your Instagram
+
+Search for `https://instagram.com` (three occurrences: header, mobile menu, footer).
+Replace with your real profile URL.
+
+### 4. Set your email
+
+Search for `hello@hzvisuals.com`. Used in the footer, the mobile menu and the
+booking form's fallback address.
+
+### 5. Connect the booking form
+
+Open `assets/js/main.js`. At the top:
+
+```js
+const FORM_ENDPOINT = '';
+```
+
+Leave it empty and the form opens the visitor's mail client with everything
+pre-filled — it works today with zero setup.
+
+For a proper form that lands in your inbox, sign up at [formspree.io](https://formspree.io)
+(free tier, 50 submissions/month), create a form, and paste the endpoint:
+
+```js
+const FORM_ENDPOINT = 'https://formspree.io/f/yourid';
+```
+
+---
 
 ## Deploy
 
-GitHub Pages, from the repo root:
+GitHub Pages, two steps:
 
-**Settings → Pages → Source: Deploy from a branch → Branch: `main` / `(root)`**
+1. **Settings → General → Danger Zone → Change visibility → Public**
+2. **Settings → Pages → Source → GitHub Actions**
 
-The site publishes to `https://<owner>.github.io/HZvisuals/`.
+Then create `.github/workflows/pages.yml`:
 
-## Replace the demo images
+```yaml
+name: Deploy to GitHub Pages
 
-All photography currently points at Unsplash placeholders so the layout can be reviewed immediately.
-To swap in real work:
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 
-1. Drop your files in `assets/img/` (e.g. `assets/img/work/basketball-01.jpg`)
-2. Update both `src` and `data-full` on each image — `data-full` is the large version used in the lightbox
-3. Keep the `width` / `height` attributes so the layout doesn't shift while loading
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 
-If an image fails to load, the JS adds `.is-missing` to the container and a neutral placeholder renders
-in its place, so the layout never breaks.
+concurrency:
+  group: pages
+  cancel-in-progress: true
 
-## Wire up the booking form
-
-The form validates client-side and shows a success state, but does not send anything yet.
-In `assets/js/main.js`, find the `submit` handler:
-
-```js
-const data = Object.fromEntries(new FormData(form).entries());
-console.info('Booking request', data);
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: touch .nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
 ```
 
-Replace that with a `fetch()` to your endpoint. Options:
+Every push to `main` redeploys automatically after that.
 
-- **Formspree** — `fetch('https://formspree.io/f/YOUR_ID', { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } })`
-- **Netlify Forms** — add `data-netlify="true"` to the `<form>` and a hidden `form-name` input
-- **Your own API** — POST JSON and handle the response
+**Source must be set to "GitHub Actions"**, not "Deploy from a branch" —
+the two modes are mutually exclusive and the workflow fails otherwise.
 
-## Customise
+### Custom domain
 
-| What | Where |
-| --- | --- |
-| Colours, type scale, spacing | `:root` tokens at the top of `style.css` |
-| Pricing tiers | the `.plans` block in `index.html` |
-| Portfolio categories | `data-category` on `.work__item`, plus the `.filters` chips |
-| Schedule rows | the `.schedule` table |
-| Social links | `https://instagram.com` occurrences and the footer |
+Buy a domain, then **Settings → Pages → Custom domain**. Add the CNAME record
+your registrar gives you, wait for DNS, and update the `canonical`, `og:url`
+and `Sitemap:` line in `robots.txt`.
+
+---
 
 ## Structure
 
 ```
-index.html
+index.html              the whole page
 assets/
-  css/style.css
-  js/main.js
-README.md
+  css/style.css         design system + every component
+  js/main.js            menu, lightbox, filters, form
+  img/
+    favicon.svg
+    portrait.jpg        (you upload)
+    work/01–23.jpg      (you upload)
+robots.txt
+sitemap.xml
+site.webmanifest
 ```
 
-## Accessibility notes
+## Design system
 
-- Visible focus rings everywhere; skip link to `#main`
-- Mobile menu uses `inert` when closed, locks body scroll, returns focus to the trigger
-- Lightbox is a native `<dialog>` — Escape closes it, focus is trapped by the browser
+Change the whole site's look from the tokens at the top of `style.css`:
+
+```css
+--ink:    #0b0b09;   /* near-black, the dark surfaces */
+--paper:  #f2efe7;   /* warm cream, the light surfaces */
+--gold:   #e0bf63;   /* the single accent colour */
+--sans:   Inter Tight    /* headings and body */
+--serif:  Instrument Serif  /* italic accents */
+--mono:   JetBrains Mono  /* labels, numbers, captions */
+```
+
+Type sizes are fluid (`clamp()`), so nothing needs a separate mobile stylesheet.
+
+## Watermarks
+
+Images are watermarked with a **CSS layer**, not baked into the pixels:
+
+- `.wm__tile` — repeating "HZ VISUALS" at 7.5% opacity across the whole frame
+- `.wm__badge` — bottom bar with the wordmark and copyright
+
+This keeps them sharp at any resolution and lets you restyle all 23 images by
+editing one rule. To change the text, edit the SVG data-URI in `.wm__tile`.
+
+## Accessibility
+
+- Skip link, semantic landmarks, visible focus rings
+- Mobile menu uses `inert` when closed, locks body scroll, returns focus
+- Lightbox is a native `<dialog>` — Escape closes it, focus is trapped
 - Every animation respects `prefers-reduced-motion`
 - Images carry descriptive `alt` text; decorative ones are `aria-hidden`
-- Colour contrast meets WCAG AA on both the cream and dark surfaces
+- Colour contrast meets WCAG AA on both cream and dark surfaces
+
+## Browser support
+
+Evergreen browsers. Uses `dialog`, `inert`, `aspect-ratio`, `clamp()` and
+`IntersectionObserver` — all baseline since 2022.
 
 ---
 
