@@ -96,8 +96,9 @@
   /* ---------- Gallery filters ---------- */
   const chips = $$('[data-filter]');
   const galleryItems = $$('[data-category]');
-  const emptyMsg = $('[data-work-empty]');
+  const leadItems = $$('.work > .work__item');
   const compactGrid = $('[data-work-grid]');
+  const emptyMsg = $('[data-work-empty]');
 
   const applyFilter = (filter) => {
     let visible = 0;
@@ -108,11 +109,14 @@
       if (show) visible += 1;
     });
 
-    // Hide the compact grid entirely when it has nothing to show.
     if (compactGrid) {
       const thumbs = $$('.thumb', compactGrid);
-      const anyVisible = thumbs.some((t) => !t.hidden);
-      compactGrid.hidden = !anyVisible;
+      const anyThumb = thumbs.some((t) => !t.hidden);
+
+      // No lead frames above? Drop the divider so it isn't left floating.
+      const anyLead = leadItems.some((item) => !item.hidden);
+      compactGrid.classList.toggle('work__grid--first', !anyLead);
+      compactGrid.hidden = !anyThumb;
     }
 
     if (emptyMsg) emptyMsg.classList.toggle('is-visible', visible === 0);

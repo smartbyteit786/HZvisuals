@@ -180,7 +180,7 @@ body::after{
 /* 7. Hero ------------------------------------------------------------------ */
 .hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;isolation:isolate;color:#fff}
 .hero__media{position:absolute;inset:0;z-index:-2;background:#2a2a26}
-.hero__media img{width:100%;height:100%;object-fit:cover;object-position:50% 32%;animation:heroZoom 2.6s var(--ease) both}
+.hero__media img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;animation:heroZoom 2.6s var(--ease) both}
 .hero__scrim{
   position:absolute;inset:0;z-index:-1;
   background:
@@ -344,6 +344,8 @@ body::after{
   padding-top:clamp(2rem,5vw,3rem);
   border-top:1px solid var(--line);
 }
+/* No lead frames above: drop the divider so it doesn't sit alone at the top. */
+.work__grid--first{border-top:0;margin-top:0;padding-top:0}
 .work__grid[hidden]{display:none}
 @media(max-width:699px){.work__grid{grid-template-columns:repeat(2,1fr)}}
 @media(min-width:700px){.work__grid{grid-template-columns:repeat(4,1fr)}}
