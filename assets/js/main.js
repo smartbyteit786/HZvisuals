@@ -23,7 +23,7 @@
   let ticking = false;
 
   const onScroll = () => {
-    (header) && header.classList.toggle('is-scrolled', window.scrollY > 20);
+    if (header) header.classList.toggle('is-scrolled', window.scrollY > 20);
     ticking = false;
   };
   const requestTick = () => {
@@ -257,9 +257,6 @@
   }
 
   /* ---------- Image fallback chain --------------------------------------- */
-  /* Local file first. If it 404s, try data-remote once. If that fails too,
-     fall back to the quiet placeholder. Uploading the real JPEGs later needs
-     no code change — the local path simply starts resolving.              */
   $$('img').forEach((img) => {
     img.addEventListener('error', () => {
       const remote = img.dataset.remote;
@@ -278,4 +275,7 @@
   /* ---------- Current year ------------------------------------------------ */
   const year = new Date().getFullYear();
   $$('[data-year]').forEach((el) => { el.textContent = year; });
+  // The watermark badges carried a hard-coded 2026 in nine places. Drive them
+  // from the clock so the copyright line never goes stale on New Year's Day.
+  $$('.wm__badge em').forEach((el) => { el.textContent = `© ${year}`; });
 })();

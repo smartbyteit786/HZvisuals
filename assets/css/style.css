@@ -119,6 +119,11 @@ ul{padding:0;list-style:none}
 .nav__link:hover::after{transform:scaleX(1)}
 @media(max-width:820px){.nav{display:none}}
 
+/* Progressive enhancement: if JS never runs, the hamburger is a dead button
+   and mobile visitors would have no navigation at all. Show the nav instead. */
+.no-js .nav{display:flex;gap:.9rem;flex-wrap:wrap;justify-content:flex-end}
+.no-js .menu-toggle{display:none}
+
 .site-header__actions{display:flex;align-items:center;gap:.6rem}
 .menu-toggle{
   display:none;align-items:center;gap:.55rem;padding:.55rem .9rem;
@@ -355,8 +360,8 @@ ul{padding:0;list-style:none}
 }
 
 /* 15. Placeholder + reveal ------------------------------------------------- */
-/* Until the real photo is uploaded, show a quiet cream block with a faint
-   monogram instead of a broken-image icon. Reads as intentional, not broken. */
+/* If an image can't load, show a quiet cream block with a faint monogram
+   instead of a broken-image icon. Reads as intentional, not broken.      */
 .is-missing img{display:none}
 .is-missing{background:linear-gradient(155deg,#ded8c8 0%,#cdc6b4 55%,#bdb5a1 100%)}
 .is-missing::after{
