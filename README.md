@@ -7,10 +7,9 @@ Vanilla HTML/CSS/JS. No framework, no build step, no dependencies.
 
 ---
 
-## Deploy (private repo)
+## Deploy
 
-GitHub Pages needs a public repo on the free tier. This repo is private, so use
-Netlify — it deploys private repos for free and takes about two minutes.
+The repo is private, so GitHub Pages isn't available on the free tier. Use Netlify.
 
 1. Go to **netlify.com** and sign up with GitHub
 2. **Add new site → Import an existing project → GitHub**
@@ -21,104 +20,67 @@ Netlify — it deploys private repos for free and takes about two minutes.
 
 Every push to `main` redeploys automatically after that.
 
-A `netlify.toml` is already committed with security headers and a long cache
-on `/assets/*`, so there's nothing to configure.
+A `netlify.toml` is committed with security headers and a one-year immutable
+cache on `/assets/*`, so there's nothing to configure.
 
 ### Custom domain
 
 **Domain settings → Add custom domain**, then add the CNAME or A record Netlify
-gives you at your registrar. Once it's live, update `canonical` and `og:url` in
+gives you at your registrar. Once live, update `canonical` and `og:url` in
 `index.html` and `Sitemap:` in `robots.txt`.
-
-### If you'd rather use GitHub Pages
-
-Make the repo public first (**Settings → General → Danger Zone → Change visibility**),
-then set **Settings → Pages → Source → GitHub Actions** and add
-`.github/workflows/pages.yml`:
-
-```yaml
-name: Deploy to GitHub Pages
-
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
-jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: touch .nojekyll
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-      - id: deployment
-        uses: actions/deploy-pages@v4
-```
 
 ---
 
-## Add the photos
+## Images
 
-Drop your files into `assets/img/`:
+The gallery is **eight frames** plus the About portrait. Each is captioned
+against what is actually in the photograph, and every one carries the CSS
+watermark layer.
+
+Images currently load from remote URLs. Eight originals are also committed in
+`assets/img/` under their camera names:
 
 ```
-assets/img/portrait.jpg          the circular portrait in About
-assets/img/work/01.jpg … 23.jpg  the gallery
+IMG_0075, 0109, 0326, 0373, 1117, 4424, 4447, 4526  (…Large.jpeg)
 ```
 
-GitHub → **Add file → Upload files** → drag the `img` folder in → commit.
+To switch any slot to the local copy, change its `src` in `index.html` to
+`assets/img/IMG_1117%20Large.jpeg` (spaces percent-encoded). Once the mapping
+between filename and photograph is confirmed, doing this for all eight removes
+the dependency on external links.
 
-Until a photo exists the site shows a quiet cream block with a faint HZ monogram in
-the same frame, so nothing looks broken while you upload.
-
-**Strip GPS first.** Camera originals carry the coordinates where you stood:
+**Strip GPS before publishing camera originals:**
 
 ```bash
-exiftool -gps:all= -overwrite_original assets/img/work/*.jpg
+exiftool -gps:all= -overwrite_original assets/img/*.jpeg
 ```
 
 ---
 
 ## Instagram
 
-Every Instagram link on the site is driven by one constant, at the top of
-`assets/js/main.js`:
+Every Instagram link is driven by one constant, at the top of `assets/js/main.js`:
 
 ```js
 const INSTAGRAM_HANDLE = 'hz_visuals1';
 ```
 
 Change it there and the header, mobile menu, hero, footer and booking flow all
-follow. The DM link uses `https://ig.me/m/<handle>`, which opens the compose
-window directly.
+follow. Each link also carries a hard-coded `href` as a no-JS fallback, so
+update those too if the handle changes.
 
 ## Booking flow
 
-There is no email form and no phone number — bookings are Instagram DM only.
+No email form, no phone number — Instagram DM only.
 
-The composer collects name, session type and date, then copies a ready-to-send
+The composer collects name, session type and date, copies a ready-to-send
 message to the clipboard and opens the DM thread. Instagram doesn't accept
 pre-filled text, so the copy step is what makes it work: the visitor pastes and
-sends. If the clipboard is blocked it falls back to a visible textarea.
+sends. If the clipboard is blocked it falls back to a visible textarea, and if
+the popup is blocked the hint keeps the manual URL.
 
-Rates aren't published. The page says "Tell me the date and what you need and I'll
-quote you" — add a line like *Games from $150* under the bullet list if you'd
-rather give people a number before they message.
+Rates aren't published. Add a line like *Games from $150* under the bullet list
+if you'd rather give people a number before they message.
 
 ---
 
@@ -131,8 +93,7 @@ assets/
   js/main.js            menu, lightbox, filters, DM composer
   img/
     favicon.svg
-    portrait.jpg        (you upload)
-    work/01–23.jpg      (you upload)
+    IMG_*.jpeg          eight originals, currently unused
 netlify.toml            deploy config + security headers
 robots.txt
 sitemap.xml
@@ -161,7 +122,9 @@ Images are watermarked with a **CSS layer**, not baked into the pixels:
 - `.wm__tile` — repeating "HZ VISUALS" at 7% opacity across the whole frame
 - `.wm__badge` — bottom bar with the wordmark and copyright
 
-Stays sharp at any resolution, and restyling all 23 images means editing one rule.
+Stays sharp at any resolution, and restyling all eight images means editing one
+rule. The copyright year is set from the clock in `main.js`, so it never goes
+stale. To change the text, edit the SVG data-URI inside `.wm__tile`.
 
 ## Accessibility
 
@@ -170,7 +133,13 @@ Stays sharp at any resolution, and restyling all 23 images means editing one rul
 - Lightbox is a native `<dialog>` — Escape closes it, focus is trapped
 - Every animation respects `prefers-reduced-motion`
 - Images carry descriptive `alt` text; decorative ones are `aria-hidden`
+- Nav stays visible with JavaScript disabled
 - Colour contrast meets WCAG AA on both cream and dark surfaces
+
+## Browser support
+
+Evergreen browsers. Uses `dialog`, `inert`, `aspect-ratio`, `clamp()` and
+`IntersectionObserver` — all baseline since 2022.
 
 ---
 
